@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Read & Heal — A Gentle Reminder</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --sun: #FFD166; --coral: #FF6B6B; --peach: #FFA07A;
+  --mint: #A8E6CF; --sky: #AED9E0; --cream: #FFFDF7;
+  --warm-brown: #5C3D2E; --soft-brown: #8B6355;
+  --night-bg: #0f0c1a; --night-card: rgba(30,20,50,.75);
+  --night-text: #e8d5ff; --night-soft: #b89fc8;
+  --star-gold: #ffe066; --star-blue: #a0c4ff;
+}
+
+/* ── LOADING SCREEN ── */
+#loader {
+  position: fixed; inset: 0; z-index: 9999;
+  background: var(--cream);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transition: opacity .8s ease, visibility .8s ease;
+}
+#loader.hide { opacity: 0; visibility: hidden; }
+.loader-sun { width: 60px; height: 60px; animation: spin-slow 3s linear infinite, pulse 2s ease-in-out infinite; margin-bottom: 1.4rem; }
+@keyframes pulse { 0%,100%{transform:scale(1) rotate(0deg)} 50%{transform:scale(1.1) rotate(180deg)} }
+.loader-text { font-family:'Playfair Display',serif; font-size:1.2rem; color:var(--warm-brown); font-style:italic; text-align:center; }
+.loader-sub { font-size:.82rem; color:var(--soft-brown); margin-top:.5rem; }
+.loader-bar { width: 160px; height: 3px; background: rgba(255,209,102,.3); border-radius: 10px; margin-top: 1.5rem; overflow: hidden; }
+.loader-fill { height: 100%; background: linear-gradient(90deg,var(--coral),var(--sun)); border-radius: 10px; animation: fill-bar 2s ease forwards; }
+@keyframes fill-bar { from{width:0} to{width:100%} }
+
+/* ── DARK MODE ── */
+body { min-height:100vh; background:var(--cream); font-family:'Nunito',sans-serif; overflow-x:hidden; transition: background .6s; }
+body.dark { background: var(--night-bg); }
+body.dark .section, body.dark .card, body.dark .goal-section, body.dark .about-section, body.dark .breath-toggle, body.dark .breath-panel, body.dark .playlist-section, body.dark .letter-section, body.dark .jar-section, body.dark .ai-section { background: var(--night-card) !important; border-color: rgba(160,196,255,.2) !important; color: var(--night-text); }
+body.dark .headline, body.dark .section-title, body.dark .message, body.dark .goal-text, body.dark .about-text, body.dark .breath-label, body.dark .loader-text { color: var(--night-text) !important; }
+body.dark .eyebrow { color: var(--star-gold) !important; }
+body.dark .counter, body.dark .message-author, body.dark .cta-sub, body.dark footer { color: var(--night-soft) !important; }
+body.dark .mood-btn { background: rgba(160,196,255,.1) !important; border-color: rgba(160,196,255,.2) !important; color: var(--night-text) !important; }
+body.dark .mood-btn:hover, body.dark .mood-btn.active { background: rgba(255,224,102,.25) !important; border-color: var(--star-gold) !important; }
+body.dark .mood-response { background: rgba(160,196,255,.1) !important; color: var(--night-soft) !important; }
+body.dark .action-btn { border-color: rgba(160,196,255,.25) !important; color: var(--night-soft) !important; }
+body.dark .action-btn:hover { background: rgba(160,196,255,.2) !important; color: var(--night-text) !important; }
+body.dark .about-btn { background: rgba(160,196,255,.1) !important; border-color: rgba(160,196,255,.2) !important; color: var(--night-text) !important; }
+body.dark .goal-skip { border-color: rgba(160,196,255,.2) !important; color: var(--night-soft) !important; }
+body.dark textarea, body.dark input { background: rgba(255,255,255,.07) !important; border-color: rgba(160,196,255,.2) !important; color: var(--night-text) !important; }
+body.dark textarea::placeholder, body.dark input::placeholder { color: var(--night-soft) !important; }
+body.dark .progress-bar-bg { background: rgba(160,196,255,.1) !important; }
+
+/* ── PROGRESS BAR ── */
+.progress-wrap { position: sticky; top: 0; z-index: 100; padding: 0; opacity: 0; animation: slide-up .5s ease 2.5s both; }
+.progress-bar-bg { height: 4px; background: rgba(255,209,102,.2); width: 100%; }
+.progress-bar-fill { height: 4px; background: linear-gradient(90deg, var(--coral), var(--sun), var(--mint)); width: 0%; transition: width .4s ease; border-radius: 0 4px 4px 0; }
+
+/* ── BG ── */
+.bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .32; animation: float 8s ease-in-out infinite; }
+.blob-1{width:500px;height:500px;background:var(--sun);top:-100px;left:-100px;animation-delay:0s}
+.blob-2{width:400px;height:400px;background:var(--coral);top:30%;right:-80px;animation-delay:2s}
+.blob-3{width:350px;height:350px;background:var(--mint);bottom:-50px;left:20%;animation-delay:4s}
+.blob-4{width:300px;height:300px;background:var(--sky);bottom:10%;right:20%;animation-delay:1s}
+@keyframes float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-28px) scale(1.04)}}
+
+body.dark .blob-1 { background: #3a1a6e; opacity: .5; }
+body.dark .blob-2 { background: #1a1a4e; opacity: .4; }
+body.dark .blob-3 { background: #0e2a3a; opacity: .4; }
+body.dark .blob-4 { background: #2a0e3a; opacity: .35; }
+
+/* Stars canvas */
+#stars-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1s; }
+body.dark #stars-canvas { opacity: 1; }
+
+/* Petals / particles */
+.particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.petal { position: absolute; border-radius: 50% 0 50% 0; opacity: 0; animation: fall linear infinite; }
+@keyframes fall{0%{opacity:0;transform:translateY(-20px) rotate(0)}10%{opacity:.5}90%{opacity:.2}100%{opacity:0;transform:translateY(100vh) rotate(360deg)}}
+
+/* ── LAYOUT ── */
+.container { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: 3rem 1.4rem 4rem; }
+@keyframes slide-up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop-in{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+
+/* dark toggle */
+.topbar { display: flex; justify-content: flex-end; margin-bottom: 1.5rem; opacity: 0; animation: slide-up .5s ease 2.4s both; }
+.dark-toggle { background: rgba(255,255,255,.6); backdrop-filter: blur(10px); border: 1.5px solid rgba(255,209,102,.4); border-radius: 50px; padding: .5rem 1.1rem; font-family: 'Nunito', sans-serif; font-size: .82rem; cursor: pointer; color: var(--warm-brown); transition: all .3s; display: flex; align-items: center; gap: .4rem; }
+.dark-toggle:hover { background: var(--sun); }
+body.dark .dark-toggle { background: rgba(160,196,255,.15); border-color: rgba(160,196,255,.3); color: var(--night-text); }
+body.dark .dark-toggle:hover { background: rgba(255,224,102,.2); }
+
+.sun-icon{width:64px;height:64px;display:block;margin:0 auto 1.6rem;animation:spin-slow 20s linear infinite,pop-in .7s ease both}
+@keyframes spin-slow{to{transform:rotate(360deg)}}
+.eyebrow{text-align:center;font-weight:700;font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;color:var(--coral);margin-bottom:.8rem;opacity:0;animation:slide-up .6s ease .2s both}
+.headline{font-family:'Playfair Display',serif;font-size:clamp(2rem,5.5vw,3.6rem);color:var(--warm-brown);line-height:1.2;text-align:center;margin-bottom:.4rem;opacity:0;animation:slide-up .6s ease .4s both}
+.headline em{color:var(--coral);font-style:italic}
+body.dark .headline em { color: var(--star-gold) !important; }
+.counter{text-align:center;font-size:.82rem;color:var(--soft-brown);margin-bottom:2rem;opacity:0;animation:slide-up .5s ease .6s both}
+.counter span{font-weight:700;color:var(--coral)}
+body.dark .counter span { color: var(--star-gold) !important; }
+
+/* ── SHARED SECTION STYLES ── */
+.section,.card,.goal-section,.about-section,.breath-toggle,.playlist-section,.letter-section,.jar-section,.ai-section {
+  background:rgba(255,255,255,.65); backdrop-filter:blur(18px);
+  border:1.5px solid rgba(255,209,102,.35); border-radius:24px;
+  padding:2rem 2.2rem; margin-bottom:1.4rem;
+  box-shadow:0 6px 32px rgba(255,107,107,.08);
+}
+.section-title{font-family:'Playfair Display',serif;font-size:1.05rem;color:var(--warm-brown);margin-bottom:1.1rem}
+.section-title span{font-size:1.3rem;margin-right:.4rem}
+.anim-1{opacity:0;animation:slide-up .6s ease .7s both}
+.anim-2{opacity:0;animation:slide-up .7s ease .9s both}
+.anim-3{opacity:0;animation:slide-up .6s ease 1s both}
+.anim-4{opacity:0;animation:slide-up .6s ease 1.1s both}
+.anim-5{opacity:0;animation:slide-up .6s ease 1.2s both}
+.anim-6{opacity:0;animation:slide-up .6s ease 1.25s both}
+.anim-7{opacity:0;animation:slide-up .6s ease 1.3s both}
+.anim-8{opacity:0;animation:slide-up .6s ease 1.35s both}
+.anim-9{opacity:0;animation:slide-up .6s ease 1.4s both}
+.anim-10{opacity:0;animation:slide-up .6s ease 1.45s both}
+
+/* MOOD */
+.mood-grid{display:flex;gap:.7rem;flex-wrap:wrap}
+.mood-btn{background:rgba(255,255,255,.8);border:1.5px solid rgba(255,209,102,.4);border-radius:50px;padding:.55rem 1.1rem;font-family:'Nunito',sans-serif;font-size:.9rem;cursor:pointer;transition:all .2s;color:var(--warm-brown);display:flex;align-items:center;gap:.4rem}
+.mood-btn:hover,.mood-btn.active{background:var(--sun);border-color:var(--sun);transform:translateY(-2px);box-shadow:0 4px 14px rgba(255,209,102,.4)}
+.mood-response{margin-top:1.1rem;font-size:.95rem;color:var(--soft-brown);line-height:1.7;display:none;padding:.9rem 1.1rem;background:rgba(255,209,102,.15);border-radius:14px}
+.mood-response.show{display:block;animation:slide-up .4s ease both}
+
+/* MESSAGE CARD */
+.card{position:relative;border-radius:28px;padding:2.4rem 2.8rem 2rem;overflow:hidden}
+.card::before{content:'"';font-family:'Playfair Display',serif;font-size:9rem;color:var(--sun);opacity:.22;position:absolute;top:-1.5rem;left:1rem;line-height:1;pointer-events:none}
+.message{font-family:'Playfair Display',serif;font-size:clamp(1rem,2.4vw,1.25rem);color:var(--warm-brown);line-height:1.9;font-style:italic;position:relative;z-index:1;transition:opacity .3s}
+.message-author{margin-top:1rem;font-size:.82rem;font-weight:700;color:var(--peach);letter-spacing:.1em;text-transform:uppercase;z-index:1;position:relative}
+.card-actions{display:flex;gap:.8rem;margin-top:1.2rem;flex-wrap:wrap;position:relative;z-index:1}
+.action-btn{background:none;border:1.5px solid rgba(255,160,122,.35);border-radius:50px;padding:.45rem 1rem;font-family:'Nunito',sans-serif;font-size:.8rem;cursor:pointer;color:var(--soft-brown);display:inline-flex;align-items:center;gap:.35rem;transition:all .2s}
+.action-btn:hover{background:var(--peach);color:#fff;border-color:var(--peach);transform:translateY(-1px)}
+.action-btn.copied{background:var(--mint);border-color:var(--mint);color:var(--warm-brown)}
+.action-btn svg{width:13px;height:13px;flex-shrink:0}
+
+/* BREATHING */
+.breath-toggle{width:100%;border-radius:24px;padding:1.1rem 2rem;font-family:'Nunito',sans-serif;font-size:.95rem;color:var(--warm-brown);cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:all .2s;border:1.5px solid rgba(168,230,207,.5)}
+.breath-toggle:hover{background:rgba(168,230,207,.2)}
+.arrow{transition:transform .3s;font-size:.8rem}
+.breath-toggle.open .arrow{transform:rotate(180deg)}
+.breath-panel{display:none;background:rgba(255,255,255,.65);backdrop-filter:blur(18px);border:1.5px solid rgba(168,230,207,.5);border-top:none;border-radius:0 0 24px 24px;padding:2rem;text-align:center;margin-top:-1.4rem;margin-bottom:1.4rem}
+.breath-panel.show{display:block;animation:slide-up .4s ease both}
+.breath-ring-wrap{position:relative;width:140px;height:140px;margin:0 auto 1.2rem}
+.breath-ring{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(168,230,207,.6),rgba(174,217,224,.3));border:3px solid var(--mint);display:flex;align-items:center;justify-content:center;transition:transform 4s ease-in-out,background 4s ease-in-out,border-color 4s ease-in-out}
+.breath-ring.expand{transform:scale(1.35);background:radial-gradient(circle,rgba(255,209,102,.5),rgba(168,230,207,.3));border-color:var(--sun)}
+.breath-ring.hold{transform:scale(1.35)}
+.breath-ring.shrink{transform:scale(1)}
+.breath-label{font-family:'Playfair Display',serif;font-size:1rem;color:var(--warm-brown);font-style:italic}
+.breath-instruction{font-size:.88rem;color:var(--soft-brown);margin-bottom:1.2rem;line-height:1.6}
+.breath-start{background:linear-gradient(135deg,var(--mint),var(--sky));color:var(--warm-brown);border:none;border-radius:50px;padding:.75rem 2rem;font-family:'Nunito',sans-serif;font-weight:700;font-size:.92rem;cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(168,230,207,.4)}
+.breath-start:hover{transform:translateY(-2px)}
+
+/* GOAL */
+.goal-section{border-color:rgba(174,217,224,.5)}
+.goal-text{font-family:'Playfair Display',serif;font-size:1.05rem;color:var(--warm-brown);font-style:italic;line-height:1.7;margin-bottom:1rem;transition:opacity .3s}
+.goal-done{background:linear-gradient(135deg,var(--mint),var(--sky));color:var(--warm-brown);border:none;border-radius:50px;padding:.6rem 1.5rem;font-family:'Nunito',sans-serif;font-weight:700;font-size:.88rem;cursor:pointer;transition:all .2s;box-shadow:0 3px 12px rgba(168,230,207,.35);margin-right:.6rem}
+.goal-done:hover{transform:translateY(-2px)}
+.goal-done.done{background:var(--sun)}
+.goal-skip{background:none;border:1.5px solid rgba(174,217,224,.5);border-radius:50px;padding:.6rem 1.2rem;font-family:'Nunito',sans-serif;font-size:.85rem;color:var(--soft-brown);cursor:pointer;transition:all .2s}
+.goal-skip:hover{border-color:var(--peach);color:var(--peach)}
+
+/* ── AI RESPONSE SECTION ── */
+.ai-section { border-color: rgba(255,160,122,.3); }
+textarea {
+  width: 100%; min-height: 90px; border-radius: 14px;
+  border: 1.5px solid rgba(255,209,102,.35); padding: .9rem 1rem;
+  font-family: 'Nunito', sans-serif; font-size: .95rem; color: var(--warm-brown);
+  background: rgba(255,255,255,.7); resize: none; outline: none; transition: border .2s;
+  line-height: 1.6;
+}
+textarea:focus { border-color: var(--peach); }
+textarea::placeholder { color: #c0a898; }
+.ai-submit { margin-top: .8rem; background: linear-gradient(135deg,var(--coral),var(--peach)); color: #fff; border: none; border-radius: 50px; padding: .7rem 1.8rem; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: .9rem; cursor: pointer; transition: all .2s; box-shadow: 0 4px 16px rgba(255,107,107,.3); }
+.ai-submit:hover { transform: translateY(-2px); }
+.ai-submit:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+.ai-response { margin-top: 1.1rem; display: none; }
+.ai-response.show { display: block; animation: slide-up .4s ease both; }
+.ai-response-text { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--warm-brown); font-style: italic; line-height: 1.85; background: rgba(255,209,102,.12); border-radius: 14px; padding: 1rem 1.2rem; border-left: 3px solid var(--sun); }
+.ai-loading { display: flex; align-items: center; gap: .5rem; font-size: .88rem; color: var(--soft-brown); padding: .7rem 0; }
+.dot-pulse span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--coral); margin: 0 2px; animation: dot-bounce .9s infinite; }
+.dot-pulse span:nth-child(2){animation-delay:.2s}.dot-pulse span:nth-child(3){animation-delay:.4s}
+@keyframes dot-bounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+
+/* ── GRATITUDE JAR ── */
+.jar-section { border-color: rgba(168,230,207,.4); }
+.jar-input-wrap { display: flex; gap: .7rem; margin-bottom: 1rem; }
+.jar-input { flex: 1; border-radius: 50px; border: 1.5px solid rgba(255,209,102,.35); padding: .65rem 1.1rem; font-family: 'Nunito', sans-serif; font-size: .9rem; color: var(--warm-brown); background: rgba(255,255,255,.7); outline: none; transition: border .2s; }
+.jar-input:focus { border-color: var(--mint); }
+.jar-input::placeholder { color: #c0a898; }
+.jar-add { background: linear-gradient(135deg,var(--mint),var(--sky)); color: var(--warm-brown); border: none; border-radius: 50px; padding: .65rem 1.3rem; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: .88rem; cursor: pointer; transition: all .2s; white-space: nowrap; }
+.jar-add:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(168,230,207,.4); }
+.jar-notes { display: flex; flex-wrap: wrap; gap: .6rem; max-height: 180px; overflow-y: auto; padding-right: 4px; }
+.jar-note { background: rgba(255,209,102,.2); border: 1px solid rgba(255,209,102,.35); border-radius: 50px; padding: .4rem 1rem; font-size: .85rem; color: var(--warm-brown); font-family: 'Nunito', sans-serif; animation: pop-in .3s ease both; }
+.jar-empty { font-size: .88rem; color: #c0a898; font-style: italic; }
+
+/* ── LETTER TO SELF ── */
+.letter-section { border-color: rgba(255,160,122,.25); }
+.letter-display { display: none; }
+.letter-display.show { display: block; animation: slide-up .5s ease both; }
+.letter-paper {
+  background: linear-gradient(180deg, #fffdf2, #fff9e8);
+  border: 1px solid rgba(255,209,102,.4); border-radius: 18px;
+  padding: 2rem 2.2rem; margin-top: 1rem;
+  font-family: 'Playfair Display', serif; font-size: 1.05rem;
+  color: var(--warm-brown); line-height: 2; font-style: italic;
+  box-shadow: inset 0 2px 8px rgba(255,209,102,.1), 0 4px 20px rgba(255,107,107,.07);
+  position: relative;
+}
+.letter-paper::before {
+  content: ''; position: absolute; left: 3rem; top: 0; bottom: 0;
+  width: 1px; background: rgba(255,160,122,.2);
+}
+.letter-date { font-size: .78rem; color: var(--peach); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .8rem; font-style: normal; font-family: 'Nunito', sans-serif; font-weight: 700; }
+.letter-actions { display: flex; gap: .7rem; margin-top: 1rem; }
+.letter-btn { background: none; border: 1.5px solid rgba(255,160,122,.35); border-radius: 50px; padding: .45rem 1rem; font-family: 'Nunito', sans-serif; font-size: .82rem; color: var(--soft-brown); cursor: pointer; transition: all .2s; }
+.letter-btn:hover { background: var(--peach); color: #fff; border-color: var(--peach); }
+
+/* ── PLAYLIST ── */
+.playlist-section { border-color: rgba(174,217,224,.4); }
+.playlist-grid { display: flex; flex-direction: column; gap: .7rem; }
+.playlist-item { display: flex; align-items: center; gap: 1rem; padding: .85rem 1rem; background: rgba(255,255,255,.5); border: 1px solid rgba(255,209,102,.2); border-radius: 14px; text-decoration: none; transition: all .2s; cursor: pointer; }
+.playlist-item:hover { transform: translateX(4px); background: rgba(255,209,102,.15); border-color: var(--sun); }
+.playlist-emoji { font-size: 1.5rem; flex-shrink: 0; }
+.playlist-info { flex: 1; }
+.playlist-name { font-family: 'Playfair Display', serif; font-size: .95rem; color: var(--warm-brown); font-style: italic; }
+.playlist-desc { font-size: .78rem; color: var(--soft-brown); margin-top: .15rem; }
+.playlist-arrow { color: var(--peach); font-size: 1rem; }
+body.dark .playlist-item { background: rgba(160,196,255,.05) !important; border-color: rgba(160,196,255,.1) !important; }
+body.dark .playlist-item:hover { background: rgba(255,224,102,.1) !important; }
+body.dark .playlist-name { color: var(--night-text) !important; }
+body.dark .playlist-desc { color: var(--night-soft) !important; }
+
+/* ── ABOUT ── */
+.about-section{background:linear-gradient(135deg,rgba(255,209,102,.2),rgba(255,160,122,.15));border:1.5px solid rgba(255,160,122,.3);text-align:center}
+.about-text{font-size:.95rem;color:var(--soft-brown);line-height:1.75;margin-bottom:1.2rem}
+.about-text strong{color:var(--warm-brown);font-style:italic}
+.about-btn{background:rgba(255,255,255,.7);border:1.5px solid rgba(255,160,122,.4);border-radius:50px;padding:.65rem 1.6rem;font-family:'Nunito',sans-serif;font-weight:700;font-size:.88rem;color:var(--warm-brown);cursor:pointer;transition:all .2s;text-decoration:none;display:inline-block}
+.about-btn:hover{background:var(--peach);color:#fff;border-color:var(--peach)}
+
+/* ── CTA ── */
+.cta-wrap{text-align:center;opacity:0;animation:slide-up .6s ease 1.5s both;margin-bottom:1.5rem}
+.cta{display:inline-block;background:linear-gradient(135deg,var(--coral),var(--peach));color:#fff;font-family:'Nunito',sans-serif;font-weight:700;font-size:1.05rem;padding:1.1rem 2.8rem;border-radius:50px;text-decoration:none;box-shadow:0 6px 24px rgba(255,107,107,.35);transition:all .2s}
+.cta:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 12px 36px rgba(255,107,107,.45)}
+.cta-sub{margin-top:.8rem;font-size:.82rem;color:#b0a090}
+
+footer{text-align:center;font-size:.76rem;color:#c0b0a0;padding-bottom:1.5rem;opacity:0;animation:slide-up .5s ease 1.6s both}
+
+/* TOAST */
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--warm-brown);color:#fff;padding:.7rem 1.6rem;border-radius:50px;font-size:.85rem;opacity:0;transition:all .3s;pointer-events:none;z-index:9998;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* CONFETTI */
+.confetti-piece{position:fixed;width:10px;height:10px;top:-10px;opacity:0;pointer-events:none;z-index:9000;animation:confetti-fall linear forwards}
+@keyframes confetti-fall{0%{opacity:1;transform:translateY(0) rotate(0) scale(1)}100%{opacity:0;transform:translateY(100vh) rotate(720deg) scale(.5)}}
+
+@media(max-width:500px){
+  .card{padding:2rem 1.4rem 1.6rem}
+  .section,.goal-section,.about-section,.playlist-section,.letter-section,.jar-section,.ai-section{padding:1.5rem 1.4rem}
+  .mood-btn{font-size:.82rem;padding:.45rem .9rem}
+  .jar-input-wrap{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <svg class="loader-sun" viewBox="0 0 70 70" fill="none">
+    <circle cx="35" cy="35" r="16" fill="#FFD166"/>
+    <g stroke="#FFD166" stroke-width="3" stroke-linecap="round">
+      <line x1="35" y1="4" x2="35" y2="12"/><line x1="35" y1="58" x2="35" y2="66"/>
+      <line x1="4" y1="35" x2="12" y2="35"/><line x1="58" y1="35" x2="66" y2="35"/>
+      <line x1="13.6" y1="13.6" x2="19.5" y2="19.5"/><line x1="50.5" y1="50.5" x2="56.4" y2="56.4"/>
+      <line x1="56.4" y1="13.6" x2="50.5" y2="19.5"/><line x1="19.5" y1="50.5" x2="13.6" y2="56.4"/>
+    </g>
+  </svg>
+  <p class="loader-text">Getting your healing space ready…</p>
+  <p class="loader-sub">Just a moment 🌸</p>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<canvas id="stars-canvas"></canvas>
+
+<div class="bg">
+  <div class="blob blob-1"></div><div class="blob blob-2"></div>
+  <div class="blob blob-3"></div><div class="blob blob-4"></div>
+</div>
+<div class="particles" id="particles"></div>
+<div class="toast" id="toast"></div>
+
+<div class="progress-wrap">
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+</div>
+
+<div class="container">
+
+  <div class="topbar">
+    <button class="dark-toggle" onclick="toggleDark()" id="darkBtn">🌙 Night mode</button>
+  </div>
+
+  <svg class="sun-icon" viewBox="0 0 70 70" fill="none">
+    <circle cx="35" cy="35" r="16" fill="#FFD166"/>
+    <g stroke="#FFD166" stroke-width="3" stroke-linecap="round">
+      <line x1="35" y1="4" x2="35" y2="12"/><line x1="35" y1="58" x2="35" y2="66"/>
+      <line x1="4" y1="35" x2="12" y2="35"/><line x1="58" y1="35" x2="66" y2="35"/>
+      <line x1="13.6" y1="13.6" x2="19.5" y2="19.5"/><line x1="50.5" y1="50.5" x2="56.4" y2="56.4"/>
+      <line x1="56.4" y1="13.6" x2="50.5" y2="19.5"/><line x1="19.5" y1="50.5" x2="13.6" y2="56.4"/>
+    </g>
+  </svg>
+
+  <p class="eyebrow">A little something for you</p>
+  <h1 class="headline">You are allowed to <em>heal</em><br>at your own pace.</h1>
+  <p class="counter"><span id="visitorCount">…</span> people have received a healing message today 🌸</p>
+
+  <!-- MOOD CHECK-IN -->
+  <div class="section anim-1" data-progress="10">
+    <p class="section-title"><span>💛</span>How are you feeling right now?</p>
+    <div class="mood-grid">
+      <button class="mood-btn" onclick="setMood(this,'tired')">😴 Tired</button>
+      <button class="mood-btn" onclick="setMood(this,'anxious')">😟 Anxious</button>
+      <button class="mood-btn" onclick="setMood(this,'okay')">🙂 Okay</button>
+      <button class="mood-btn" onclick="setMood(this,'sad')">💙 Sad</button>
+      <button class="mood-btn" onclick="setMood(this,'hopeful')">🌱 Hopeful</button>
+    </div>
+    <div class="mood-response" id="moodResponse"></div>
+  </div>
+
+  <!-- AI THOUGHT BOX -->
+  <div class="ai-section anim-2">
+    <p class="section-title"><span>💭</span>What's on your mind right now?</p>
+    <p style="font-size:.88rem;color:var(--soft-brown);margin-bottom:.9rem;line-height:1.6">Write anything — a feeling, a worry, a random thought. Receive a gentle response just for you.</p>
+    <textarea id="thoughtInput" placeholder="I've been feeling like I can't keep up lately…" maxlength="300"></textarea>
+    <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+      <button class="ai-submit" id="aiSubmit" onclick="getAIResponse()">Send my thought ✨</button>
+      <span style="font-size:.78rem;color:#c0a898" id="charCount">0 / 300</span>
+    </div>
+    <div class="ai-response" id="aiResponse">
+      <div class="ai-loading" id="aiLoading" style="display:none">
+        <div class="dot-pulse"><span></span><span></span><span></span></div>
+        <span>Writing something just for you…</span>
+      </div>
+      <div class="ai-response-text" id="aiResponseText" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- HEALING MESSAGE -->
+  <div class="card anim-3">
+    <p class="message" id="msg">Loading your message…</p>
+    <p class="message-author">— Read & Heal</p>
+    <div class="card-actions">
+      <button class="action-btn" id="copyBtn" onclick="copyMessage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Save this message
+      </button>
+      <button class="action-btn" onclick="shareMessage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Send to a friend
+      </button>
+      <button class="action-btn" onclick="newMessage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        New message
+      </button>
+    </div>
+  </div>
+
+  <!-- BREATHING -->
+  <div class="anim-4" style="margin-bottom:1.4rem">
+    <button class="breath-toggle" id="breathToggle" onclick="toggleBreath()">
+      <span>🌬️ &nbsp;Need a moment? Try a quick breathing exercise</span>
+      <span class="arrow">▼</span>
+    </button>
+    <div class="breath-panel" id="breathPanel">
+      <p class="breath-instruction">This 4-7-8 pattern gently calms your nervous system.<br>Let your body slow down for just a minute.</p>
+      <div class="breath-ring-wrap">
+        <div class="breath-ring" id="breathRing"><span class="breath-label" id="breathLabel">ready</span></div>
+      </div>
+      <button class="breath-start" id="breathBtn" onclick="startBreath()">Begin</button>
+    </div>
+  </div>
+
+  <!-- TINY GOAL -->
+  <div class="goal-section anim-5">
+    <p class="section-title"><span>🌿</span>Your tiny goal for today</p>
+    <p class="goal-text" id="goalText">Loading your goal…</p>
+    <button class="goal-done" id="goalDoneBtn" onclick="markDone()">✓ I did it!</button>
+    <button class="goal-skip" onclick="newGoal()">Give me another</button>
+  </div>
+
+  <!-- GRATITUDE JAR -->
+  <div class="jar-section anim-6">
+    <p class="section-title"><span>🫙</span>The gratitude jar</p>
+    <p style="font-size:.88rem;color:var(--soft-brown);margin-bottom:.9rem;line-height:1.6">Drop in one thing you're grateful for. Others can see it and feel less alone. 🌸</p>
+    <div class="jar-input-wrap">
+      <input class="jar-input" id="jarInput" placeholder="I'm grateful for the sunlight this morning…" maxlength="80" onkeydown="if(event.key==='Enter')addToJar()">
+      <button class="jar-add" onclick="addToJar()">Add ✦</button>
+    </div>
+    <div class="jar-notes" id="jarNotes"></div>
+  </div>
+
+  <!-- LETTER TO SELF -->
+  <div class="letter-section anim-7">
+    <p class="section-title"><span>💌</span>A letter to yourself</p>
+    <p style="font-size:.88rem;color:var(--soft-brown);margin-bottom:.9rem;line-height:1.6">Write something to yourself — a reminder, a kind word, something you need to hear. It will appear beautifully below.</p>
+    <textarea id="letterInput" placeholder="Dear me, I just want you to know…" maxlength="400"></textarea>
+    <button class="ai-submit" style="margin-top:.8rem" onclick="showLetter()">Show my letter ✦</button>
+    <div class="letter-display" id="letterDisplay">
+      <div class="letter-paper">
+        <p class="letter-date" id="letterDate"></p>
+        <p id="letterText"></p>
+      </div>
+      <div class="letter-actions">
+        <button class="letter-btn" onclick="copyLetter()">Copy letter</button>
+        <button class="letter-btn" onclick="resetLetter()">Write another</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEALING PLAYLIST -->
+  <div class="playlist-section anim-8">
+    <p class="section-title"><span>🎵</span>Healing playlist picks</p>
+    <p style="font-size:.88rem;color:var(--soft-brown);margin-bottom:1rem;line-height:1.6">Music that holds you gently when words aren't enough.</p>
+    <div class="playlist-grid">
+      <a class="playlist-item" href="https://open.spotify.com/playlist/37i9dQZF1DX3rxVfibe1L0" target="_blank">
+        <span class="playlist-emoji">🌿</span>
+        <div class="playlist-info">
+          <div class="playlist-name">Peaceful Piano</div>
+          <div class="playlist-desc">Soft piano music for quiet moments — Spotify</div>
+        </div>
+        <span class="playlist-arrow">→</span>
+      </a>
+      <a class="playlist-item" href="https://open.spotify.com/playlist/37i9dQZF1DWXe9gFZP0gtP" target="_blank">
+        <span class="playlist-emoji">🌧️</span>
+        <div class="playlist-info">
+          <div class="playlist-name">Rain & Calm</div>
+          <div class="playlist-desc">Nature sounds + ambient for healing minds — Spotify</div>
+        </div>
+        <span class="playlist-arrow">→</span>
+      </a>
+      <a class="playlist-item" href="https://www.youtube.com/watch?v=lTRiuFIWV54" target="_blank">
+        <span class="playlist-emoji">☕</span>
+        <div class="playlist-info">
+          <div class="playlist-name">Cozy Lo-Fi Mix</div>
+          <div class="playlist-desc">Lo-fi beats to feel okay again — YouTube</div>
+        </div>
+        <span class="playlist-arrow">→</span>
+      </a>
+      <a class="playlist-item" href="https://open.spotify.com/playlist/37i9dQZF1DX3PIPIT6lEg5" target="_blank">
+        <span class="playlist-emoji">🌅</span>
+        <div class="playlist-info">
+          <div class="playlist-name">Morning Motivation</div>
+          <div class="playlist-desc">Warm, uplifting tunes to start softly — Spotify</div>
+        </div>
+        <span class="playlist-arrow">→</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ABOUT TEASER -->
+  <div class="about-section anim-9">
+    <p class="about-text">
+      <strong>Read & Heal</strong> is a blog about the quiet, honest parts of being human — the random thoughts, the things we avoid, the small moments that turn into big realizations. Every post feels like a gentle conversation with a friend who truly gets it.
+    </p>
+    <a href="https://readandhealmyfrnd.blogspot.com/" target="_blank" class="about-btn">Read the stories →</a>
+  </div>
+
+  <!-- MAIN CTA -->
+  <div class="cta-wrap">
+    <a href="https://readandhealmyfrnd.blogspot.com/" target="_blank" class="cta">✨ Visit Read & Heal</a>
+    <p class="cta-sub">More reflections, honest thoughts, and everyday healing — waiting for you.</p>
+  </div>
+
+  <footer>Made with warmth · Read and Heal 🌸</footer>
+</div>
+
+<script>
+// ── LOADER ──
+window.addEventListener('load', () => {
+  setTimeout(() => { document.getElementById('loader').classList.add('hide'); }, 2200);
+});
+
+// ── DARK MODE ──
+let isDark = false;
+function toggleDark() {
+  isDark = !isDark;
+  document.body.classList.toggle('dark', isDark);
+  document.getElementById('darkBtn').textContent = isDark ? '☀️ Day mode' : '🌙 Night mode';
+  if (isDark) drawStars(); else clearStars();
+}
+
+// ── STARS ──
+const canvas = document.getElementById('stars-canvas');
+const ctx = canvas.getContext('2d');
+let stars = [], animFrame;
+function drawStars() {
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  stars = Array.from({length: 160}, () => ({
+    x: Math.random()*canvas.width, y: Math.random()*canvas.height,
+    r: Math.random()*1.8+.3, o: Math.random(), speed: Math.random()*.006+.002,
+    phase: Math.random()*Math.PI*2
+  }));
+  function animate(t) {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    stars.forEach(s => {
+      s.phase += s.speed;
+      const alpha = (Math.sin(s.phase)+1)/2 * s.o;
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(255,240,200,${alpha})`; ctx.fill();
+    });
+    animFrame = requestAnimationFrame(animate);
+  }
+  cancelAnimationFrame(animFrame); animate(0);
+}
+function clearStars() { cancelAnimationFrame(animFrame); ctx.clearRect(0,0,canvas.width,canvas.height); }
+window.addEventListener('resize', () => { if(isDark) drawStars(); });
+
+// ── PETALS ──
+const petalColors=['#FFD166','#FF6B6B','#FFA07A','#A8E6CF','#AED9E0'];
+const pc=document.getElementById('particles');
+for(let i=0;i<22;i++){const p=document.createElement('div');p.className='petal';p.style.cssText=`left:${Math.random()*100}vw;top:${Math.random()*100}vh;background:${petalColors[i%5]};animation-duration:${9+Math.random()*12}s;animation-delay:${Math.random()*12}s;width:${8+Math.random()*9}px;height:${8+Math.random()*9}px;`;pc.appendChild(p);}
+
+// ── PROGRESS BAR (scroll) ──
+window.addEventListener('scroll', () => {
+  const doc = document.documentElement;
+  const pct = (doc.scrollTop / (doc.scrollHeight - doc.clientHeight)) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+});
+
+// ── COUNTER ──
+let count=parseInt(localStorage.getItem('rh_count')||'0');
+const today=new Date().toDateString();
+if(localStorage.getItem('rh_day')!==today){count=Math.floor(Math.random()*80)+40;localStorage.setItem('rh_day',today);}
+count++;localStorage.setItem('rh_count',count);
+document.getElementById('visitorCount').textContent=count;
+
+// ── MESSAGES ──
+const messages=[
+  "You don't have to have it all figured out today. Just breathing and being here is enough.",
+  "The fact that you're still trying — even quietly, even slowly — means more than you know.",
+  "Healing isn't always loud. Sometimes it looks like a soft morning, a deep breath, a small smile you didn't expect.",
+  "You are not behind. You are not broken. You are simply a person, doing the best you can with what you have.",
+  "Some days, surviving is the biggest thing you could have done. And that counts.",
+  "It's okay to feel things deeply. That's not a weakness — that's you, fully alive.",
+  "The version of you reading this has gotten through every hard day so far. Every single one.",
+  "You don't have to earn rest. You don't have to earn kindness. Not even from yourself.",
+  "Growth doesn't always feel like growth. Sometimes it feels like confusion, loss, or starting over. Trust the process.",
+  "Today, let one small thing remind you that life can still be gentle — a warm cup, a bit of sunlight, a quiet moment.",
+  "Your feelings are real. Your story matters. And you deserve to take up space — exactly as you are.",
+  "There is no rush. The flower doesn't apologize for blooming in its own season. Neither should you.",
+  "You are allowed to change your mind, change direction, and change who you are becoming. That is not giving up — that is growing.",
+  "Wherever you are right now, you got yourself here. And that took strength, even if it didn't feel like it.",
+];
+let lastMsg=-1;
+function newMessage(){
+  let i;do{i=Math.floor(Math.random()*messages.length);}while(i===lastMsg);
+  lastMsg=i;
+  const el=document.getElementById('msg');
+  el.style.opacity=0; resetCopyBtn();
+  setTimeout(()=>{el.textContent=messages[i];el.style.transition='opacity .4s';el.style.opacity=1;},220);
+}
+newMessage();
+function resetCopyBtn(){
+  const btn=document.getElementById('copyBtn');
+  btn.classList.remove('copied');
+  btn.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Save this message`;
+}
+function copyMessage(){
+  const text=document.getElementById('msg').textContent;
+  navigator.clipboard.writeText('"'+text+'" — Read & Heal\nhttps://readandhealmyfrnd.blogspot.com/').then(()=>{
+    const btn=document.getElementById('copyBtn');btn.classList.add('copied');btn.innerHTML='✓ Copied!';
+    showToast('Message copied! Share it with someone who needs it 🌸');
+    setTimeout(resetCopyBtn,3000);
+  });
+}
+function shareMessage(){
+  const text=document.getElementById('msg').textContent;
+  const shareText='"'+text+'"\n\n— Read & Heal\nhttps://readandhealmyfrnd.blogspot.com/';
+  if(navigator.share){navigator.share({title:'A healing message for you',text:shareText});}
+  else{navigator.clipboard.writeText(shareText);showToast('Message copied! Send it to a friend 💛');}
+}
+
+// ── MOOD ──
+const moodMap={
+  tired:"Rest is not laziness — it's you listening to your body. You're allowed to slow down today. Even a small pause counts.",
+  anxious:"Take a breath. Most of what worries us never happens the way we imagine. You've handled hard things before — you can handle this too.",
+  okay:"Okay is actually wonderful. Not every day needs to be extraordinary. Being okay means you're still here, still steady. That's something.",
+  sad:"Sadness isn't weakness — it means you care, you feel, you're human. It's okay to sit with it for a while. You don't have to rush through it.",
+  hopeful:"Hold onto that feeling. Hope is the seed of everything good that's ever happened. Something is growing in you right now — let it."
+};
+function setMood(btn,mood){
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const el=document.getElementById('moodResponse');
+  el.classList.remove('show');
+  setTimeout(()=>{el.textContent=moodMap[mood];el.classList.add('show');},150);
+}
+
+// ── AI THOUGHT RESPONSE ──
+const thoughtInput = document.getElementById('thoughtInput');
+thoughtInput.addEventListener('input', () => {
+  document.getElementById('charCount').textContent = thoughtInput.value.length + ' / 300';
+});
+
+const gentleResponses = [
+  "What you're carrying sounds really heavy. But the fact that you're here, reflecting on it — that already takes courage. You don't have to have an answer right now. Sometimes just naming the feeling is the first step toward something gentler.",
+  "It makes complete sense that you feel this way. Life doesn't always give us the time to process everything we go through. Be patient with yourself tonight — you're doing more than you think.",
+  "That feeling you described? It's more common than you know. You are not alone in this. And the quiet strength it takes to acknowledge it — that is real. That is yours.",
+  "Sometimes our thoughts feel like storms. But storms do pass. You've weathered many before, even when you thought you couldn't. Hold on gently.",
+  "There's something brave about writing this down. It means you haven't given up on yourself — not even a little bit. That matters more than you know.",
+  "Your feelings are not too much. You are not too much. You are just someone in the middle of something hard, and that deserves care — starting with from yourself.",
+  "Whatever you're navigating right now, you don't have to rush through it. Healing has its own rhythm. Trust yours.",
+];
+
+function getAIResponse() {
+  const input = thoughtInput.value.trim();
+  if (!input) { showToast('Write something first 💛'); return; }
+  const btn = document.getElementById('aiSubmit');
+  const responseDiv = document.getElementById('aiResponse');
+  const loading = document.getElementById('aiLoading');
+  const responseText = document.getElementById('aiResponseText');
+  btn.disabled = true;
+  responseDiv.classList.add('show');
+  loading.style.display = 'flex'; responseText.style.display = 'none';
+  setTimeout(() => {
+    const r = gentleResponses[Math.floor(Math.random()*gentleResponses.length)];
+    loading.style.display = 'none'; responseText.style.display = 'block';
+    responseText.textContent = r;
+    btn.disabled = false;
+  }, 1800);
+}
+
+// ── BREATHING ──
+function toggleBreath(){
+  document.getElementById('breathPanel').classList.toggle('show');
+  document.getElementById('breathToggle').classList.toggle('open');
+}
+let breathTimer=null;
+function startBreath(){
+  if(breathTimer){clearTimeout(breathTimer);breathTimer=null;}
+  const ring=document.getElementById('breathRing');
+  const label=document.getElementById('breathLabel');
+  const btn=document.getElementById('breathBtn');
+  btn.textContent='Stop'; btn.onclick=stopBreath;
+  const steps=[
+    {text:'breathe in…',cls:'expand',dur:4000},
+    {text:'hold…',cls:'hold',dur:7000},
+    {text:'breathe out…',cls:'shrink',dur:8000},
+    {text:'pause…',cls:'',dur:2000},
+  ];
+  let s=0,cycle=0;
+  function tick(){
+    const step=steps[s];
+    ring.className='breath-ring '+(step.cls||'');
+    label.textContent=step.text; s++;
+    if(s>=steps.length){s=0;cycle++;}
+    if(cycle>=4){setTimeout(stopBreath,steps[steps.length-1].dur);return;}
+    breathTimer=setTimeout(tick,step.dur);
+  }
+  tick();
+}
+function stopBreath(){
+  if(breathTimer){clearTimeout(breathTimer);breathTimer=null;}
+  const ring=document.getElementById('breathRing');
+  ring.className='breath-ring';
+  document.getElementById('breathLabel').textContent='ready';
+  document.getElementById('breathBtn').textContent='Begin';
+  document.getElementById('breathBtn').onclick=startBreath;
+}
+
+// ── GOALS ──
+const goals=["Drink one full glass of water right now. 💧","Step outside for just 2 minutes and feel the air. 🌿","Text one person you haven't spoken to in a while. 💬","Put your phone down and sit in silence for 3 minutes. 🌸","Write down one thing you're grateful for today. 📝","Stretch your arms above your head and take a deep breath. 🌅","Eat something nourishing — even something small. 🍊","Close your eyes for 60 seconds and just breathe. 😌","Do one thing you've been putting off — just the first step. 🚶","Say something kind to yourself out loud. Yes, really. 💛","Tidy up one small corner of your space. 🏡","Look out a window and notice three things outside. 🌤️"];
+let lastGoal=-1;
+function newGoal(){
+  let i;do{i=Math.floor(Math.random()*goals.length);}while(i===lastGoal);
+  lastGoal=i;
+  const el=document.getElementById('goalText');
+  const btn=document.getElementById('goalDoneBtn');
+  el.style.opacity=0; btn.classList.remove('done'); btn.textContent='✓ I did it!';
+  setTimeout(()=>{el.textContent=goals[i];el.style.transition='opacity .4s';el.style.opacity=1;},200);
+}
+newGoal();
+function markDone(){
+  const btn=document.getElementById('goalDoneBtn');
+  btn.classList.add('done'); btn.textContent='🌟 You did it!';
+  launchConfetti();
+  showToast('Amazing! One small act of care for yourself 🌸');
+}
+
+// ── CONFETTI ──
+function launchConfetti(){
+  const colors=['#FFD166','#FF6B6B','#FFA07A','#A8E6CF','#AED9E0','#fff'];
+  for(let i=0;i<50;i++){
+    const c=document.createElement('div');
+    c.className='confetti-piece';
+    c.style.cssText=`left:${20+Math.random()*60}%;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()>.5?'50%':'2px'};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;animation-duration:${1+Math.random()*1.5}s;animation-delay:${Math.random()*.4}s;`;
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),3000);
+  }
+}
+
+// ── GRATITUDE JAR ──
+const jarData = JSON.parse(localStorage.getItem('rh_jar')||'[]');
+function renderJar(){
+  const el=document.getElementById('jarNotes');
+  if(!jarData.length){el.innerHTML='<span class="jar-empty">Be the first to add something 🌸</span>';return;}
+  el.innerHTML=jarData.slice(-20).reverse().map(n=>`<span class="jar-note">${n}</span>`).join('');
+}
+function addToJar(){
+  const input=document.getElementById('jarInput');
+  const val=input.value.trim();
+  if(!val){showToast('Write something first 💛');return;}
+  jarData.push(val);
+  localStorage.setItem('rh_jar',JSON.stringify(jarData));
+  input.value=''; renderJar();
+  showToast('Added to the jar! 🫙✨');
+}
+renderJar();
+
+// ── LETTER TO SELF ──
+function showLetter(){
+  const text=document.getElementById('letterInput').value.trim();
+  if(!text){showToast('Write your letter first 💌');return;}
+  const display=document.getElementById('letterDisplay');
+  const now=new Date();
+  document.getElementById('letterDate').textContent=now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('letterText').textContent=text;
+  document.getElementById('letterInput').style.display='none';
+  document.querySelector('.letter-section .ai-submit').style.display='none';
+  display.classList.add('show');
+}
+function copyLetter(){
+  const text=document.getElementById('letterText').textContent;
+  const date=document.getElementById('letterDate').textContent;
+  navigator.clipboard.writeText(date+'\n\n'+text);
+  showToast('Letter copied 💌');
+}
+function resetLetter(){
+  document.getElementById('letterInput').style.display='';
+  document.querySelector('.letter-section .ai-submit').style.display='';
+  document.getElementById('letterDisplay').classList.remove('show');
+  document.getElementById('letterInput').value='';
+}
+
+// ── TOAST ──
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>
